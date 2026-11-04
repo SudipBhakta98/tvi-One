@@ -9,7 +9,7 @@
 - Refreshes selected part snapshots when existing RFQ part descriptions/drawings are edited, while preserving workflow lifecycle history.
 - RFQ creation is intake-only: it does not set an initial target date, create stage history, or start a stage. Parent RFQ records no longer expose stage-mutation routes.
 - Workflow start requires a selected set of unassigned main parts/subparts and an initial target date; the existing 20-stage process then runs on the workflow instance only. The initial date seeds Document Review; each later target-date stage requests its own target date when it becomes active, while customer/event stages remain customer-driven.
-- RFQ register quote/award totals are consolidated from child workflows; workflow register rows show each batch independently.
+- RFQ register quote/award totals are consolidated from child workflows; workflow register rows show each assembly workflow independently.
 
 ## Apply
 
@@ -26,7 +26,7 @@ Install `multer` for local file uploads. Existing records do not require a destr
 - Open an existing RFQ and verify its current stage/history remain unchanged.
 - Edit an RFQ part and add a drawing link; save, reopen, and verify the drawing remains visible.
 - Create an RFQ without any target dates and confirm it has no started stage.
-- From the RFQ detail page, create a batch workflow with one main part and/or selected subparts and an initial target date.
+- From the RFQ detail page, create an assembly workflow with one main part and/or selected subparts and an initial target date.
 - Confirm a second workflow cannot select a main part or subpart already assigned to a previous workflow.
 - Complete a stage in one workflow and confirm the parent RFQ and other workflow stages do not change.
 - Confirm the RFQ register shows consolidated part counts and quote/award totals, while the workflow register shows each workflow number, counts, values, current stage, remarks, and status.
@@ -64,9 +64,9 @@ Existing RFQ documents without `lifecycle_status` are treated as `ACTIVE`; exist
 ### Separate statuses
 - `register_status` is the parent RFQ status: `PENDING`, `ACTIVE`, `HOLD`, `CANCEL`, `COMPLETED`.
 - Existing `rfq_status` is intentionally preserved for workflow/customer outcomes (`WAITING_FOR_APPROVAL`, `AWARDED`, `LOST`, etc.).
-- Creating a batch workflow atomically promotes the parent from `PENDING` to `ACTIVE`. Register KPIs and filters use `register_status`.
+- Creating an assembly workflow atomically promotes the parent from `PENDING` to `ACTIVE`. Register KPIs and filters use `register_status`.
 - Admin, Super User and NPD Manager can set `HOLD`, `CANCEL`, `COMPLETED`; a held RFQ can be resumed (`ACTIVE`, or `PENDING` if it has no workflow).
-- Scrum Master, Super User and Admin can create/edit RFQs, start batch workflows and set target dates. Workflow creation uses a short parent-level lease lock to prevent concurrent selection of the same parts; workflow numbers use a persistent atomic counter.
+- Scrum Master, Super User and Admin can create/edit RFQs, start assembly workflows and set target dates. Workflow creation uses a short parent-level lease lock to prevent concurrent selection of the same parts; workflow numbers use a persistent atomic counter.
 
 ### Local upload setup
 Install Multer if it is not already present:
@@ -100,3 +100,8 @@ The backend `services/storage/index.js` is the storage-driver boundary. Future S
    `db.rfqitems.updateMany({ register_status: { $exists: false } }, [{ $set: { register_status: { $cond: [{ $eq: ["$workflow_started", true] }, "ACTIVE", "PENDING"] } } }])`
    Adjust the collection name if your Mongoose collection name differs.
 6. Verify all role constant values in `constants/roles.js` match the values used by `ROLES` (`ADMIN`, `SUPER_USER`, `NPD_MANAGER`, `NPD_SCRUM_MASTER`).
+
+## Assembly workflow naming
+
+- New workflows are named `Assembly Workflow-01`, `Assembly Workflow-02`, … per RFQ (`workflow_number` and `workflow_name` hold the same value). Numbers come from the existing per-RFQ atomic counter, so existing workflows keep their old `<RFQ number>-WF-NNN` names and the next new one continues the count.
+- No schema, route or API-shape change; no migration is required.

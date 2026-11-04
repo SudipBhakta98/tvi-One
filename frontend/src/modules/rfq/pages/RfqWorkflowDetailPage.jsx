@@ -4,7 +4,7 @@ import api from "../../../services/api";
 import { ENDPOINTS } from "../../../services/endpoints";
 import { Alert, GhostButton, KpiCard } from "../../../components/ui";
 import RfqFullPage from "../components/RfqFullPage";
-import RfqParts from "../components/RfqParts";
+import WorkflowPartsDropdown from "../components/WorkflowPartsDropdown";
 import RfqStageGrid from "../components/RfqStageGrid";
 import { STAGES, errorMessage, formatMoney, stageLabel } from "../components/rfqConfig";
 
@@ -46,6 +46,7 @@ export default function RfqWorkflowDetailPage({ rfqId, workflowId, user, onClose
   return <RfqFullPage title={`${rfq.workflow_number || rfq.workflow_name || rfq.rfq_number} · ${rfq.project_name}`} subtitle={`${rfq.customer} · ${rfq.project_name} · Independent workflow`} onClose={onClose} actions={<GhostButton type="button" onClick={onClose}>Back to RFQ</GhostButton>}>
     {error && <Alert>{error}</Alert>}
     {message && <Alert type="success">{message}</Alert>}
+    <WorkflowPartsDropdown workflow={rfq} />
     <div className="grid grid-cols-2 gap-2 xl:grid-cols-5">
       <KpiCard label="Stages Done" value={`${doneCount} / ${STAGES.length}`} hint="Workflow progress" tone="green" icon={ListChecks} />
       <KpiCard label="Current Stage" value={rfq.current_stage === "COMPLETED" ? "Completed" : stageLabel(rfq.current_stage)} hint="Open stage" tone="amber" icon={Activity} />
@@ -55,6 +56,5 @@ export default function RfqWorkflowDetailPage({ rfqId, workflowId, user, onClose
     </div>
     {(data.lifecycle_status && data.lifecycle_status !== "IN_PROGRESS" || data.parent_lifecycle_status && data.parent_lifecycle_status !== "ACTIVE") && <Alert>Workflow actions are locked because this workflow or its parent RFQ is not active. The current stage and history are preserved.</Alert>}
     <RfqStageGrid data={data} user={(data.lifecycle_status || "IN_PROGRESS") === "IN_PROGRESS" && (data.parent_lifecycle_status || "ACTIVE") === "ACTIVE" ? user : null} onComplete={complete} onReload={reload} />
-    <RfqParts mainParts={rfq.main_parts || []} />
   </RfqFullPage>;
 }

@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import {
+  ChevronDown,
+  ChevronRight,
   IndianRupee,
   Layers,
   Pencil,
@@ -22,6 +24,7 @@ import {
 import RfqFullPage from "../components/RfqFullPage";
 import RfqCreatePage from "./RfqCreatePage";
 import RfqParts from "../components/RfqParts";
+import { WorkflowPartsBody } from "../components/WorkflowPartsDropdown";
 import RfqReportView from "../components/RfqReportView";
 import {
   errorMessage,
@@ -65,6 +68,7 @@ export default function RfqDetailPage({
   const [busy, setBusy] = useState(false);
   const [workflowDropdown, setWorkflowDropdown] = useState("");
   const [showReport, setShowReport] = useState(false);
+  const [expandedWorkflowId, setExpandedWorkflowId] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -143,12 +147,12 @@ export default function RfqDetailPage({
       setSelectedSubParts({});
       setShowCreateWorkflow(false);
       setMessage(
-        `Batch workflow ${response.data?.workflow?.workflow_number || ""} started successfully.`,
+        `${response.data?.workflow?.workflow_number || "Assembly workflow"} started successfully.`,
       );
       await reload();
       if (createdId) onOpenWorkflow?.(createdId);
     } catch (e) {
-      setError(errorMessage(e, "Unable to start batch workflow"));
+      setError(errorMessage(e, "Unable to start assembly workflow"));
     } finally {
       setBusy(false);
     }
@@ -333,7 +337,7 @@ export default function RfqDetailPage({
             icon={IndianRupee}
           />
           <KpiCard
-            label="Batch Workflows"
+            label="Assembly Workflows"
             value={workflows.length}
             hint="Independently tracked"
             tone="blue"
@@ -348,7 +352,7 @@ export default function RfqDetailPage({
                 Workflow portfolio
               </h3>
               <p className="mt-1 text-xs text-slate-600">
-                RFQ creation does not start stages. Each batch starts only after
+                RFQ creation does not start stages. Each assembly workflow starts only after
                 parts are selected and an initial target date is set.
               </p>
               <p className="mt-1 text-xs font-semibold text-slate-700">
@@ -392,7 +396,7 @@ export default function RfqDetailPage({
                   }}
                 >
                   <Plus size={14} className="mr-1 inline" />
-                  Create Batch Workflow
+                  Create Assembly Workflow
                 </PrimaryButton>
               )}
             </div>
@@ -512,7 +516,7 @@ export default function RfqDetailPage({
             <table className="w-full min-w-[850px] text-left text-xs">
               <thead className="bg-slate-100 text-slate-600">
                 <tr>
-                  <th className="px-3 py-2">Workflow Number</th>
+                  <th className="px-3 py-2">Workflow Name</th>
                   <th className="px-3 py-2">Main Part Qty</th>
                   <th className="px-3 py-2">Sub Part Qty</th>
                   <th className="px-3 py-2">Quoted Value</th>
@@ -523,49 +527,75 @@ export default function RfqDetailPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {workflows.map((item) => (
-                  <tr
-                    key={item._id}
-                    onClick={() => onOpenWorkflow?.(item._id)}
-                    className="cursor-pointer hover:bg-slate-50"
-                  >
-                    <td className="px-3 py-2 font-semibold text-indigo-600">
-                      {item.workflow_number || item.workflow_name}
-                    </td>
-                    <td className="px-3 py-2">{item.main_part_qty ?? 0}</td>
-                    <td className="px-3 py-2">{item.sub_part_qty ?? 0}</td>
-                    <td className="px-3 py-2 font-semibold text-emerald-700">
-                      {formatMoney(item.quoted_value)}
-                    </td>
-                    <td className="px-3 py-2 font-semibold text-emerald-700">
-                      {formatMoney(item.awarded_value)}
-                    </td>
-                    <td className="px-3 py-2">
-                      {item.current_stage
-                        ? stageLabel(item.current_stage)
-                        : "Not started"}
-                    </td>
-                    <td
-                      className="max-w-[220px] truncate px-3 py-2"
-                      title={item.latest_remark?.text}
-                    >
-                      {item.latest_remark?.text || "—"}
-                    </td>
-                    <td className="px-3 py-2">
-                      {item.lifecycle_status &&
-                      item.lifecycle_status !== "IN_PROGRESS"
-                        ? item.lifecycle_status
-                        : item.rfq_status || "IN_PROGRESS"}
-                    </td>
-                  </tr>
-                ))}
+                {workflows.map((item) => {
+                  const isExpanded = expandedWorkflowId === item._id;
+                  const Chevron = isExpanded ? ChevronDown : ChevronRight;
+                  return (
+                    <Fragment key={item._id}>
+                      <tr
+                        onClick={() => onOpenWorkflow?.(item._id)}
+                        className="cursor-pointer hover:bg-slate-50"
+                      >
+                        <td className="px-3 py-2 font-semibold text-indigo-600">
+                          <span className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              aria-label="Show parts"
+                              title="Show parts"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setExpandedWorkflowId(isExpanded ? "" : item._id);
+                              }}
+                              className="rounded p-0.5 text-slate-600 hover:bg-slate-200"
+                            >
+                              <Chevron size={14} />
+                            </button>
+                            {item.workflow_number || item.workflow_name}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2">{item.main_part_qty ?? 0}</td>
+                        <td className="px-3 py-2">{item.sub_part_qty ?? 0}</td>
+                        <td className="px-3 py-2 font-semibold text-emerald-700">
+                          {formatMoney(item.quoted_value)}
+                        </td>
+                        <td className="px-3 py-2 font-semibold text-emerald-700">
+                          {formatMoney(item.awarded_value)}
+                        </td>
+                        <td className="px-3 py-2">
+                          {item.current_stage
+                            ? stageLabel(item.current_stage)
+                            : "Not started"}
+                        </td>
+                        <td
+                          className="max-w-[220px] truncate px-3 py-2"
+                          title={item.latest_remark?.text}
+                        >
+                          {item.latest_remark?.text || "—"}
+                        </td>
+                        <td className="px-3 py-2">
+                          {item.lifecycle_status &&
+                          item.lifecycle_status !== "IN_PROGRESS"
+                            ? item.lifecycle_status
+                            : item.rfq_status || "IN_PROGRESS"}
+                        </td>
+                      </tr>
+                      {isExpanded && (
+                        <tr className="bg-slate-50/60">
+                          <td colSpan={8} className="px-4 py-3">
+                            <WorkflowPartsBody workflow={item} />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
                 {!workflows.length && (
                   <tr>
                     <td
                       colSpan={8}
                       className="px-3 py-5 text-center text-slate-500"
                     >
-                      No batch workflows yet. Create the first workflow when the
+                      No assembly workflows yet. Create the first workflow when the
                       required parts are ready.
                     </td>
                   </tr>

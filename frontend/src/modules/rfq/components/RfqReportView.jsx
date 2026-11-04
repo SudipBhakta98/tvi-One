@@ -7,6 +7,7 @@ import { ENDPOINTS } from "../../../services/endpoints";
 import { Alert, GhostButton, PrimaryButton } from "../../../components/ui";
 import { errorMessage, formatDate, formatMoney, hasTargetDate, stageLabel, STAGES } from "./rfqConfig";
 import { formatDateTime, humanize } from "../utils/rfqFormat";
+import WorkflowPartsDropdown from "./WorkflowPartsDropdown";
 
 /* ───────────────────────── helpers ───────────────────────── */
 
@@ -349,7 +350,7 @@ export default function RfqReportView({ rfqId, onClose }) {
             return <div key={doc._id} className="mb-5 overflow-hidden rounded-xl border border-slate-200">
               <div className="space-y-3 bg-slate-50 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div><p className="font-bold">{doc.workflow_number || doc.workflow_name}{doc.workflow_name && doc.workflow_number ? ` · ${doc.workflow_name}` : ""}</p>
+                  <div><p className="font-bold">{doc.workflow_number || doc.workflow_name}{doc.workflow_name && doc.workflow_number && doc.workflow_name !== doc.workflow_number ? ` · ${doc.workflow_name}` : ""}</p>
                     <p className="text-xs text-slate-500">{`Started ${date(doc.createdAt)} · Initial target ${doc.initial_target_date ? date(doc.initial_target_date) : "Not set — target date not given"}`}</p></div>
                   <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold">{humanize(doc.lifecycle_status || "IN_PROGRESS")} · {doc.rfq_status || "PENDING"}</span>
                 </div>
@@ -359,11 +360,12 @@ export default function RfqReportView({ rfqId, onClose }) {
                   <p>PO: <b>{doc.purchase_order?.po_number || "Not received"}</b></p>
                   <p>PO Qty: <b>{doc.purchase_order?.po_qty || "—"}</b></p>
                 </div>
+                <WorkflowPartsDropdown workflow={doc} />
                 <div><div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-indigo-600" style={{ width: `${(done / total) * 100}%` }} /></div><p className="mt-1 text-[11px] text-slate-500">{done} of {total} stages completed</p></div>
               </div>
               <StageList doc={doc} filter={filter} onPreview={setPreview} />
             </div>;
-          }) : <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-sm text-slate-600"><p className="font-semibold text-slate-800">No workflow has been started for this RFQ yet.</p><p className="mt-1 text-xs">Stage targets, completion dates, remarks and attachments appear here once a batch workflow is started from the RFQ detail page.</p></div>}
+          }) : <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-sm text-slate-600"><p className="font-semibold text-slate-800">No workflow has been started for this RFQ yet.</p><p className="mt-1 text-xs">Stage targets, completion dates, remarks and attachments appear here once an assembly workflow is started from the RFQ detail page.</p></div>}
         </Section>
 
         <Section no={4} title="Remarks Log" count={plural(summary.remarks.length, "remark")}>

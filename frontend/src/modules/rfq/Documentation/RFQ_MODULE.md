@@ -45,7 +45,7 @@ Only the open stage is actionable; stages complete strictly in order.
 | 19 | Define Actual BOM | yes | **Add BOM** dialog; at least one line before completing |
 | 20 | Mass Production Handover | yes | **Convert to Project** |
 
-Files/links added on the Create page are saved on stage 1 (Customer RFQ Received). Initial target dates for stages 2–8 are set when starting a batch workflow. Every later phase's dates are collected in the dialog at stages 9, 13 and 17.
+Files/links added on the Create page are saved on stage 1 (Customer RFQ Received). Initial target dates for stages 2–8 are set when starting an assembly workflow. Every later phase's dates are collected in the dialog at stages 9, 13 and 17.
 
 ## 4. Attachments and remarks
 
@@ -137,13 +137,13 @@ Purchasing, Warehouse (GRN / invoice → purchase accept → finance) and Produc
 - Existing RFQ records remain valid. Mongoose will create the `rfq_workflows` collection when first used; no destructive migration is included. Take a database backup before deploying any schema/controller update.
 
 
-## Batch workflow model (updated)
+## Assembly workflow model (updated)
 
 - Creating an RFQ is intake-only. It saves customer/project details, the part hierarchy, drawings, and RFQ-level attachments; it does not initialize stage targets/history or start a lifecycle.
-- Open an RFQ to see consolidated values and its batch-workflow register. Start a workflow only through **Create Batch Workflow** after selecting available main parts and/or subparts and supplying target dates for stages 2 through 8.
+- Open an RFQ to see consolidated values and its assembly-workflow register (each row expands to show that workflow's parts and drawings). Start a workflow only through **Create Assembly Workflow** after selecting available main parts and/or subparts and supplying target dates for stages 2 through 8.
 - At workflow start, users provide target dates for stages 2 through 8 (`DOCUMENT_REVIEW` through `RFQ_SUBMITTED`). `CUSTOMER_RFQ_RECEIVED` is recorded as completed when the user explicitly starts the workflow. Each later target-date stage asks for its own target date when that stage becomes active; customer/event stages remain customer-driven. The existing 20-stage process and stage gates remain in place.
 - Main-part selection and subpart selection are independent. A main part or subpart already assigned to any workflow is disabled in the UI and rejected by the API if submitted again. Different, unassigned subparts under the same parent main part can be assigned to other workflows.
-- Workflow numbers are generated as `<RFQ number>-WF-001`, `<RFQ number>-WF-002`, etc. Every workflow owns its own stage schedule, progress, remarks, attachments, costing, PO information, and BOM.
+- Workflow names are generated per RFQ as `Assembly Workflow-01`, `Assembly Workflow-02`, etc. (stored in both `workflow_number` and `workflow_name`). Every workflow owns its own stage schedule, progress, remarks, attachments, costing, PO information, and BOM.
 - RFQ register values are consolidated from child workflows. Quoted value is the sum of workflow quotes; awarded value is the sum of awarded workflow quote × PO quantity (or × 1 when a PO quantity is not recorded yet).
 - Existing direct RFQ stage-mutation routes have been removed. Stage actions are available only under `/:rfqItemID/workflows/:workflowID/...`.
 

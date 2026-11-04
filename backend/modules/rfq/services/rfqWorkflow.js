@@ -64,7 +64,7 @@ export const getStageStatus = (rfq, stage, now = new Date()) => {
 };
 
 const allowedTargetPhase = (currentStage) => {
-  // The initial target is supplied when a batch workflow starts; later target-date stages request their target when they become active.
+  // The initial target is supplied when an assembly workflow starts; later target-date stages request their target when they become active.
   if (TARGET_PHASES.PROTOTYPE.includes(currentStage)) return "PROTOTYPE";
   if (TARGET_PHASES.PILOT.includes(currentStage)) return "PILOT";
   if (TARGET_PHASES.MASS_PRODUCTION.includes(currentStage)) return "MASS_PRODUCTION";

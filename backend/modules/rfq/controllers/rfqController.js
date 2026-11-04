@@ -337,7 +337,7 @@ export const setTargets = async (req, res) => {
   } catch (e) { res.status(400).json({ success: false, error: e.message }); }
 };
 
-export const transition = async (_req, res) => res.status(409).json({ success: false, error: "RFQ records do not run stages. Start a batch workflow and perform stage actions inside that workflow." });
+export const transition = async (_req, res) => res.status(409).json({ success: false, error: "RFQ records do not run stages. Start an assembly workflow and perform stage actions inside that workflow." });
 
 export const editStage = async (req, res) => {
   try {
@@ -390,6 +390,10 @@ export const getRfqReport = async (req, res) => {
 };
 // Independent workflow instances. Each instance snapshots the selected part hierarchy
 // and owns its own lifecycle fields/history in the rfq_workflows collection.
+// Workflow names restart at 01 for every RFQ: "Assembly Workflow-01", "Assembly Workflow-02", ...
+const WORKFLOW_NAME_PREFIX = "Assembly Workflow";
+const WORKFLOW_SEQUENCE_WIDTH = 2;
+
 export const getRfqWorkflows = async (req, res) => {
   try {
     const rows = await RfqWorkflow.find({ parent_rfq: req.params.rfqItemID })
@@ -437,7 +441,7 @@ export const createRfqWorkflow = async (req, res) => {
       { $set: { workflow_creation_lock_until: new Date(lockNow.getTime() + 120000) } },
       { new: true }
     );
-    if (!lockedParent) return res.status(409).json({ error: "Another batch workflow is being created for this RFQ. Please retry shortly." });
+    if (!lockedParent) return res.status(409).json({ error: "Another assembly workflow is being created for this RFQ. Please retry shortly." });
     lockAcquired = true;
     const initialTargets = req.body.initial_target_dates;
     const initialStages = TARGET_PHASES.INITIAL.filter((stage) => stage !== "CUSTOMER_RFQ_RECEIVED");
@@ -494,7 +498,7 @@ export const createRfqWorkflow = async (req, res) => {
 
     // Atomic per-RFQ workflow numbering; safe when two users start workflows concurrently.
     const workflowCounter = await incrementCounter(`workflow:${parent._id}`);
-    const workflowNumber = `${parent.rfq_number}-WF-${String(workflowCounter.sequence).padStart(3, "0")}`;
+    const workflowNumber = `${WORKFLOW_NAME_PREFIX}-${String(workflowCounter.sequence).padStart(WORKFLOW_SEQUENCE_WIDTH, "0")}`;
     const source = parent.toObject();
     ["_id", "__v", "createdAt", "updatedAt", "linked_project"].forEach((key) => delete source[key]);
     source.parent_rfq = parent._id;
@@ -548,7 +552,7 @@ export const createRfqWorkflow = async (req, res) => {
       return res.status(409).json({ error: "RFQ status changed while the workflow was being started. Refresh and try again." });
     }
     await releaseLock();
-    res.status(201).json({ success: true, message: "Batch workflow started", workflow });
+    res.status(201).json({ success: true, message: "Assembly workflow started", workflow });
   } catch (e) {
     try { await releaseLock(); } catch (releaseError) { console.error("Unable to release RFQ workflow lock", releaseError); }
     res.status(400).json({ success: false, error: e.message });

@@ -84,7 +84,7 @@ const rfqItemSchema = new mongoose.Schema({
   rfq_dated: { type: Date, required: true },
   description: { type: String, required: true },
   rfq_target_date: Date,
-  // RFQs are intake records only. Workflow stages are initialized after an explicit batch start.
+  // RFQs are intake records only. Workflow stages are initialized after an explicit assembly workflow start.
   workflow_started: { type: Boolean, default: false },
   workflow_creation_lock_until: { type: Date, default: undefined, select: false },
   stage_schedule: { type: [stageScheduleSchema], default: [] },

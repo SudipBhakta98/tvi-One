@@ -73,7 +73,7 @@ export default function RfqCreatePage({ rfq, onClose, onCreated, onSaved }) {
     }
   };
 
-  return <RfqFullPage title={isEdit ? `Edit RFQ ${rfq.rfq_number}` : "Create New RFQ"} subtitle={isEdit ? "Update RFQ details and part structure" : "Create the RFQ first. Start a batch workflow from its detail page when parts are ready."} onClose={onClose}>
+  return <RfqFullPage title={isEdit ? `Edit RFQ ${rfq.rfq_number}` : "Create New RFQ"} subtitle={isEdit ? "Update RFQ details and part structure" : "Create the RFQ first. Start an assembly workflow from its detail page when parts are ready."} onClose={onClose}>
     <form onSubmit={submit} className="space-y-3">
       {error && <Alert>{error}</Alert>}
 

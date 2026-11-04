@@ -84,7 +84,7 @@ export default function RfqPage() {
     cancel: filteredRows.filter((r) => r.register_status === "CANCEL").length,
     completed: filteredRows.filter((r) => r.register_status === "COMPLETED").length,
     awardedValue: filteredRows.reduce((sum, r) => sum + Number(r.total_awarded_value || 0), 0),
-    activeBatch: filteredRows.reduce((sum, r) => sum + Number(r.active_workflow_count || 0), 0),
+    activeAssembly: filteredRows.reduce((sum, r) => sum + Number(r.active_workflow_count || 0), 0),
   }), [filteredRows]);
 
   const backToRegister = () => {
@@ -152,12 +152,12 @@ export default function RfqPage() {
       <div className="grid grid-cols-2 gap-2 xl:grid-cols-8">
         <KpiCard label="Total RFQ" value={stats.total} hint="Filtered RFQ register" tone="blue" icon={BarChart3} />
         <KpiCard label="Active RFQ" value={stats.active} hint="At least one workflow started" tone="green" icon={Activity} />
-        <KpiCard label="Pending RFQ" value={stats.pending} hint="No batch workflow started" tone="amber" />
+        <KpiCard label="Pending RFQ" value={stats.pending} hint="No assembly workflow started" tone="amber" />
         <KpiCard label="Hold RFQ" value={stats.hold} hint="Manually placed on hold" tone="amber" icon={PauseCircle} />
         <KpiCard label="Cancel RFQ" value={stats.cancel} hint="Cancelled RFQs" tone="red" icon={Ban} />
         <KpiCard label="Completed RFQ" value={stats.completed} hint="Completed RFQs" tone="blue" icon={CheckCircle2} />
-        <KpiCard label="Awarded Value" value={formatMoney(stats.awardedValue)} hint="Awarded batch workflow value" tone="green" icon={IndianRupee} />
-        <KpiCard label="Active Batch Workflow" value={stats.activeBatch} hint="Currently in progress" tone="blue" icon={Workflow} />
+        <KpiCard label="Awarded Value" value={formatMoney(stats.awardedValue)} hint="Awarded assembly workflow value" tone="green" icon={IndianRupee} />
+        <KpiCard label="Active Assembly Workflow" value={stats.activeAssembly} hint="Currently in progress" tone="blue" icon={Workflow} />
       </div>
 
       <RfqRegister
