@@ -19,8 +19,11 @@ export const reportDepartmentsFor = (role) => (DEPARTMENT_ROLES.NPD.includes(rol
 export const isProjectOwner = (user, rfq) => String(rfq.project_owner?._id || rfq.project_owner) === String(user._id);
 export const canUpdateRfq = (user) => RFQ_EDIT_ROLES.includes(user.role);
 export const canChangeRfqStatus = (user) => RFQ_STATUS_ROLES.includes(user.role);
+// NPD User: may update workflow stages ("Mark Done") on RFQs they own as Project Owner. Does not allow starting a workflow or editing RFQ fields.
+export const canUpdateStageAsOwner = (user, rfq) => user.role === NPD_USER && isProjectOwner(user, rfq);
 export const permissionsFor = (user, rfq) => ({
   can_update: canUpdateRfq(user, rfq),
+  can_update_stage: canUpdateStageAsOwner(user, rfq),
   can_edit: EDIT_ROLES.includes(user.role),
   can_edit_rfq: RFQ_EDIT_ROLES.includes(user.role),
   can_change_status: canChangeRfqStatus(user),

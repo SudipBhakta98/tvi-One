@@ -113,7 +113,7 @@ Purchasing, Warehouse (GRN / invoice → purchase accept → finance) and Produc
 
 ## Access, remarks, filters and reports (NPD update)
 
-- **Roles:** `NPD_SCRUM_MASTER` creates RFQs; the RFQ's **Project Owner** (an `NPD_USER`) updates stages; **NPD Manager** edits RFQ fields; only **Admin / Super User** delete. An `NPD_USER` only ever sees RFQs they own (enforced by the server: `rfqScope` in `backend/modules/rfq/services/rfqPermissions.js`, also applied to the RFQ dashboard and report).
+- **Roles:** `NPD_SCRUM_MASTER` creates RFQs; the RFQ's **Project Owner** (an `NPD_USER`) can update workflow stages (**Mark Done**) on RFQs they own (`permissions.can_update_stage`), but cannot start workflows or edit RFQ fields; **NPD Manager** edits RFQ fields; only **Admin / Super User** delete. An `NPD_USER` only ever sees RFQs they own (enforced by the server: `rfqScope` in `backend/modules/rfq/services/rfqPermissions.js`, also applied to the RFQ dashboard and report).
 - **Project Owner** is a user (`project_owner`), picked from `GET /rfq/owners`. `project_lead` is still stored (the owner's name, set by the server) so Projects and dashboards keep working.
 - **Remarks:** append-only, per stage, unlimited (`POST /rfq/:id/remarks`). Shown in the stage card (newest), in "Details & remarks", and in the register (newest remark of the current stage).
 - **Current stage** has no remarks input; its "Add remarks" button opens a dialog (`AddRemarkDialog`). **View details** on a submitted stage is read-only and shows the stage's Created At, Updated At and whether it was edited after submission (stage history entries carry timestamps; editing the RFQ marks the RFQ-received stage as updated).

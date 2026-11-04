@@ -26,7 +26,7 @@ export const STAGES = [
 ];
 
 // Roles that can act on a stage regardless of ownership. The RFQ's Project Owner (an NPD User) is added by the server:
-// every RFQ response carries `permissions.can_update`, which the stage grid also honours.
+// every RFQ response carries `permissions.can_update` and `permissions.can_update_stage` (NPD User who owns the RFQ), which the stage grid honours.
 export const ROLE_MAP = {
   ADMIN: STAGES.map(([key]) => key),
   SUPER_USER: STAGES.map(([key]) => key),

@@ -626,6 +626,7 @@ export const getRfqWorkflowInstance = async (req, res) => {
     const permissions = permissionsFor(req.user, workflow);
     const workflowActive = lifecycleStatus === "IN_PROGRESS" && (parent?.lifecycle_status || "ACTIVE") === "ACTIVE";
     permissions.can_update = permissions.can_update && workflowActive;
+    permissions.can_update_stage = permissions.can_update_stage && workflowActive;
     permissions.can_edit = permissions.can_edit && workflowActive;
     res.json({ ...summary, lifecycle_status: lifecycleStatus, parent_lifecycle_status: parent?.lifecycle_status || "ACTIVE", permissions });
   } catch (e) { res.status(500).json({ error: e.message }); }

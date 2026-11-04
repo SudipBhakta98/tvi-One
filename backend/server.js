@@ -360,7 +360,7 @@ app.use((err, req, res, next) => {
 // SERVER START
 // ======================================================
 
-const port = Number(process.env.PORT || 8000);
+const port = Number(process.env.PORT || 5000);
 
 connectDB()
   .then(() => {

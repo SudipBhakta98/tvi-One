@@ -22,7 +22,7 @@ export default function RfqStageGrid({ data, user, onComplete, onReload }) {
       {STAGES.map(([stage, label, hasTarget], index) => {
         const entry = entryOf(stage);
         const isCurrent = stage === rfq.current_stage;
-        const canEdit = Boolean(permissions?.can_update || ROLE_MAP[user?.role]?.includes(stage));
+        const canEdit = Boolean(permissions?.can_update || permissions?.can_update_stage || ROLE_MAP[user?.role]?.includes(stage));
         return <RfqStageCard
           key={stage}
           number={index + 1}
