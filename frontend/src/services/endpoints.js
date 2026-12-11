@@ -45,5 +45,19 @@ export const ENDPOINTS = {
     CREDIT: "/finance/credit",
     RECEIVABLE: "/finance/receivable",
     COLLECTION: "/finance/collection"
-  }
+  },
+
+  //Component Library module — mounted under /api/library/* in server.js.
+
+ LIBRARY: {
+    BASE: "/library",
+    ALL: "/library/all",
+    SEARCH: "/library/search",
+    FILES: "/library/files",
+    FILE_BY_NAME: (filename, download = false) =>
+      `/library/files/${encodeURIComponent(filename)}${download ? "?download=1" : ""}`,
+    BY_ID: (componentId) => `/library/${componentId}`,
+    SUPPLIERS: (componentId) => `/library/${componentId}/suppliers`,
+    SUPPLIER_BY_ID: (componentId, supplierId) => `/library/${componentId}/suppliers/${supplierId}`
+  },
 };

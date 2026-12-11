@@ -1,4 +1,3 @@
-
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./modules/auth/contexts/AuthContext";
@@ -84,9 +83,7 @@ const ReceivablesProvider = lazy(() =>
 const AccountPage = lazy(() => import("./modules/settings/pages/AccountPage"));
 const ReportsPage = lazy(() => import("./modules/reports/pages/ReportsPage"));
 const PayablesPage = lazy(() => import("./modules/finance/pages/PayablesPage"));
-const PaymentsPage = lazy(
-  () => import("./modules/finance/pages/PaymentsPage"),
-);
+const PaymentsPage = lazy(() => import("./modules/finance/pages/PaymentsPage"));
 const CreditPage = lazy(() => import("./modules/finance/pages/CreditPage"));
 const AdvancePaymentPage = lazy(
   () => import("./modules/finance/pages/AdvancePaymentPage"),
@@ -97,7 +94,12 @@ const ReceivablesPage = lazy(
 const CollectionPage = lazy(
   () => import("./modules/finance/pages/CollectionPage"),
 );
-
+const LibraryPage = lazy(() => import("./modules/library/pages/LibraryPage"));
+const LibraryProvider = lazy(() =>
+  import("./modules/library/contexts/LibraryContext").then((m) => ({
+    default: m.LibraryProvider,
+  })),
+);
 const ModuleRoute = ({ Provider, Page }) => (
   <Provider>
     <Page />
@@ -179,10 +181,7 @@ export default function App() {
               }
             />
 
-            <Route
-              path="/finance/payments"
-              element={<PaymentsPage />}
-            />
+            <Route path="/finance/payments" element={<PaymentsPage />} />
 
             <Route
               path="/finance/receivables"
@@ -195,16 +194,17 @@ export default function App() {
             />
 
             {/* Collection is visible to the Finance team. Only Super User can update status inside CollectionPage. */}
-            <Route
-              path="/finance/collection"
-              element={<CollectionPage />}
-            />
+            <Route path="/finance/collection" element={<CollectionPage />} />
 
             {/* Redirect old approval URL to the new Collection page for all users. */}
             <Route
               path="/finance/receivables/approve"
+              element={<Navigate to="/finance/collection" replace />}
+            />
+            <Route
+              path="/library"
               element={
-                <Navigate to="/finance/collection" replace />
+                <ModuleRoute Provider={LibraryProvider} Page={LibraryPage} />
               }
             />
 

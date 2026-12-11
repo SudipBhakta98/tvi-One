@@ -17,9 +17,13 @@ import {
   BarChart3,
   CalendarCheck,
   Menu,
+  Library
 } from "lucide-react";
 import { useAuth } from "../modules/auth/contexts/AuthContext";
 import { ROLES, ROLE_LABELS, ALL_ROLES, DEPARTMENT_ROLES } from "../constants/roles";
+
+// import { LIBRARY_ROLES } from "../modules/library/constants/libraryRoles";
+
 
 const canSee = (role, allowed) =>
   role === ROLES.ADMIN || role === ROLES.SUPER_USER || allowed.includes(role);
@@ -183,6 +187,16 @@ const groups = [
     ],
   },
   {
+  label: "Component Library",
+  icon: Library,
+  path: "/library",
+  allowed: ALL_ROLES,
+  children: [
+    { label: "Component Register", to: "/library" },
+    { label: "Add Component", to: "/library?create=1", create: true },
+  ],
+},
+  {
     label: "Reports",
     icon: BarChart3,
     path: "/reports",
@@ -279,9 +293,13 @@ function Sidebar({ items, adminItem, onMouseLeave }) {
         to="/"
         className="flex items-center gap-2.5 h-14 shrink-0 px-3 border-b border-slate-200"
       >
-        <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-black text-white text-sm shadow-sm">
-          TV
-        </div>
+        <div className="w-18 h-10   bg-white  flex items-center justify-center overflow-hidden">
+            <img
+              src="https://res.cloudinary.com/eaubwmsx/image/upload/q_auto,f_auto/v1784876895/logo_gasqjx.png"
+              alt="TVI Logo"
+              className="w-full h-full object-contain"
+            />
+          </div>
         <div>
           <strong className="block text-sm text-slate-900">TVI One</strong>
           <small className="text-[10px] text-slate-500">
@@ -354,7 +372,13 @@ export default function AppLayout() {
             className="flex items-center gap-2.5 rounded-lg px-1.5 py-1 hover:bg-slate-100"
           >
             <Menu size={20} className="text-slate-600" />
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-black text-white text-sm shadow-sm">TV</div>
+            <div className="w-18 h-10  bg-white  flex items-center justify-center overflow-hidden">
+            <img
+              src="https://res.cloudinary.com/eaubwmsx/image/upload/q_auto,f_auto/v1784876895/logo_gasqjx.png"
+              alt="TVI Logo"
+              className="w-full h-full object-contain"
+            />
+          </div>
             <div className="text-left">
               <strong className="block text-sm text-slate-900">TVI One</strong>
               <small className="text-[10px] text-slate-500">Manufacturing ERP</small>

@@ -47,6 +47,7 @@ import creditRoutes from "./modules/finance/routes/creditRoutes.js";
 import receivableRoutes from "./modules/finance/routes/receivableRoutes.js";
 import collectionRoutes from "./modules/finance/routes/collectionRoutes.js";
 import { mapFinanceUser } from "./modules/finance/middleware/mapFinanceUser.js";
+import libraryRouter from "./modules/componentLibrary/routes/libraryRoutes.js";
 
 dotenv.config();
 
@@ -100,7 +101,9 @@ app.use(
   express.json({ limit: ATTENDANCE_UPLOAD_LIMIT })
 );
 
-app.use(express.json({ limit: "10mb" }));
+app.use(express.json({ limit: "25mb" }));
+app.use(express.urlencoded({ limit: '25mb', extended: true }));
+
 
 app.use(morgan("dev"));
 
@@ -276,6 +279,17 @@ app.use(
     allowUserCreate: false,
   }),
   attendanceRoutes
+);
+
+// ======================================================
+// ATTENDANCE
+// ======================================================
+
+app.use(
+  "/api/library",
+  authorizeModule(...ALL_ROLES),
+  deptWriteGuard(DEPARTMENTS.NPD),
+  libraryRouter
 );
 
 // ======================================================

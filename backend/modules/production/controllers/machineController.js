@@ -2,7 +2,12 @@ import Machine from "../models/machineModel.js";
 
 export const listMachines = async (req, res) => {
   const filter = req.query.includeInactive ? {} : { isActive: true };
-  res.json(await Machine.find(filter).select("name code description isActive").sort({ name: 1 }).lean());
+  res.json(
+    await Machine.find(filter)
+      .select("name code description isActive")
+      .sort({ name: 1 })
+      .lean(),
+  );
 };
 
 export const createMachine = async (req, res) => {
@@ -12,7 +17,14 @@ export const createMachine = async (req, res) => {
     const machine = await Machine.create({ name, code, description });
     res.status(201).json({ success: true, machine });
   } catch (e) {
-    res.status(400).json({ error: e.code === 11000 ? "A machine with this name already exists" : e.message });
+    res
+      .status(400)
+      .json({
+        error:
+          e.code === 11000
+            ? "A machine with this name already exists"
+            : e.message,
+      });
   }
 };
 
