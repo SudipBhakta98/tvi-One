@@ -12,12 +12,15 @@ App.jsx                      route /library, wrapped in LibraryProvider
 
 | File | Role |
 |---|---|
-| `api.js` | `libraryApi` (components, image upload / blob) and `supplierApi` (supplier entries) |
+| `api.js` | `libraryApi` (components sent as multipart with images and attachments, file blob) and `supplierApi` (supplier entries) |
 | `pages/LibraryPage.jsx` | Register: search, Supplier / Month / Sourcing filters, KPI cards; `?create=1` opens Add Component |
 | `components/libraryComponents/ComponentDetailDialog.jsx` | Component overview, price summary, supplier register; owns edit / delete confirmations |
-| `components/libraryComponents/ComponentFormDialog.jsx` | One form for create and edit (with image upload) |
+| `components/libraryComponents/ComponentFormDialog.jsx` | One form for create and edit (specifications, images, attachments) |
 | `components/libraryComponents/LibraryBadges.jsx` | `SourcingBadge` (Multi Source / Single Source / No Supplier) |
 | `components/supplierComponents/SupplierFormDialog.jsx` | One form for add and edit supplier |
+| `components/libraryComponents/ComponentFilePicker.jsx` | Add / remove images or attachments in the form |
+| `components/libraryComponents/ComponentFilesPanel.jsx` | Images and attachments with download |
+| `constants/libraryFiles.js` | File limits, accepted types, units |
 | `components/common/` | `ComponentImage`, `FormField`, `ConfirmDialog` |
 | `contexts/LibraryContext.jsx` | `components`, `storeComponents`, `upsertComponent`, `removeComponent` |
 | `hooks/useLibraryImage.js` | Loads stored images through the authenticated file route (blob, cached) |

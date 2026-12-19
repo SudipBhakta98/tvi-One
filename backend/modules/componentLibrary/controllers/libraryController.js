@@ -1,11 +1,15 @@
 import mongoose from 'mongoose';
 import Library from '../models/libraryModel.js';
+import fs from "node:fs/promises";
 import path from "node:path";
-import fs from "node:fs";
-import {
-  libraryUploadRootDirectory,
-  serializeLibraryFile,
-} from "../services/storage/libraryStorage.js";
+import { saveFiles, downloadFile } from "../../../utilitys/fileUploadUtils.js";
+
+const MODEL_NAME = 'library';
+
+const TEXT_FIELDS = [
+  'componentName', 'componentNumber', 'description',
+  'material_type', 'specifications', 'finish', 'imageUrl'
+];
 
 function escapeRegex(value = '') {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -15,35 +19,96 @@ function isValidObjectId(id) {
   return mongoose.Types.ObjectId.isValid(id);
 }
 
-// 1. Create a new component entry (Step 1: name, number, description, imageUrl)
-export async function createComponent(req, res) {
+// Multipart requests send objects and arrays as JSON strings
+function parseJson(value, fallback) {
+  if (typeof value !== 'string') return value ?? fallback;
   try {
-    const { componentName, componentNumber, description = '', imageUrl = '' } = req.body;
+    return JSON.parse(value);
+  } catch {
+    const error = new Error(`Invalid JSON value: ${value}`);
+    error.status = 400;
+    throw error;
+  }
+}
 
-    if (!componentName?.trim() || !componentNumber?.trim()) {
+function readComponentFields(body = {}) {
+  const fields = {};
+  for (const name of TEXT_FIELDS) {
+    if (body[name] !== undefined) fields[name] = String(body[name]).trim();
+  }
+  if (body.weight !== undefined) fields.weight = Number(body.weight || 0);
+  if (body.dimensions !== undefined) fields.dimensions = parseJson(body.dimensions, {});
+  return fields;
+}
+
+async function saveLibraryFiles(files) {
+  const savedFiles = await saveFiles({ files, modelName: MODEL_NAME });
+  // The utility returns /api/files/library/..., which server.js does not serve
+  return savedFiles.map((file) => ({
+    ...file,
+    url: `/api/library/files/${encodeURIComponent(file.disk_name)}`
+  }));
+}
+
+// The utility has no delete, so downloadFile resolves the safe full path first
+async function removeLibraryFiles(attachments) {
+  await Promise.all(
+    attachments.map(async ({ file_path }) => {
+      try {
+        const { full_path } = await downloadFile({ modelName: MODEL_NAME, filename: path.basename(file_path) });
+        await fs.unlink(full_path);
+      } catch (error) {
+        if (error.status !== 404) console.error('Library file cleanup failed:', error.message);
+      }
+    })
+  );
+}
+
+async function saveComponentUploads(files = {}) {
+  return {
+    image: await saveLibraryFiles(files.image),
+    attachments: await saveLibraryFiles(files.attachments)
+  };
+}
+
+function sendError(res, error, fallbackMessage) {
+  if (error.code === 11000) {
+    return res.status(409).json({ success: false, message: 'Component number already exists.' });
+  }
+  const isInvalidInput = ['ValidationError', 'CastError'].includes(error.name);
+  const status = error.status || (isInvalidInput ? 400 : 500);
+  return res.status(status).json({
+    success: false,
+    message: status < 500 ? error.message : fallbackMessage,
+    error: error.message
+  });
+}
+
+// 1. Create a component with its details, images and attachments
+export async function createComponent(req, res) {
+  let uploads;
+  try {
+    const fields = readComponentFields(req.body);
+
+    if (!fields.componentName || !fields.componentNumber) {
       return res.status(400).json({
         success: false,
         message: 'componentName and componentNumber are required.'
       });
     }
 
-    const existing = await Library.findOne({
-      componentNumber: componentNumber.trim()
-    });
-
-    if (existing) {
+    if (await Library.exists({ componentNumber: fields.componentNumber })) {
       return res.status(409).json({
         success: false,
-        message: `Component number "${componentNumber.trim()}" already exists.`
+        message: `Component number "${fields.componentNumber}" already exists.`
       });
     }
 
+    uploads = await saveComponentUploads(req.files);
     const component = await Library.create({
-      componentName: componentName.trim(),
-      componentNumber: componentNumber.trim(),
-      description: description.trim(),
-      imageUrl: imageUrl.trim(),
-      suppliers: []
+      ...fields,
+      ...uploads,
+      imageUrl: uploads.image[0]?.url ?? fields.imageUrl
     });
 
     return res.status(201).json({
@@ -52,17 +117,8 @@ export async function createComponent(req, res) {
       data: component
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: 'Duplicate componentNumber.'
-      });
-    }
-    return res.status(500).json({
-      success: false,
-      message: 'Failed to create component.',
-      error: error.message
-    });
+    if (uploads) await removeLibraryFiles([...uploads.image, ...uploads.attachments]);
+    return sendError(res, error, 'Failed to create component.');
   }
 }
 
@@ -117,6 +173,9 @@ export async function searchComponents(req, res) {
         { componentName: pattern },
         { componentNumber: pattern },
         { description: pattern },
+        { material_type: pattern },
+        { specifications: pattern },
+        { finish: pattern },
         { 'suppliers.supplierName': pattern },
         { 'suppliers.sapCode': pattern }
       ];
@@ -187,55 +246,54 @@ export async function getComponentById(req, res) {
   }
 }
 
-// 4. Update component details (name, number, description, imageUrl)
+// 4. Update details, add new files and remove files listed in removeFileIds
 export async function updateComponent(req, res) {
+  let uploads;
   try {
     const { id } = req.params;
-    const { componentName, componentNumber, description, imageUrl } = req.body;
 
     if (!isValidObjectId(id)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid component ID.'
-      });
+      return res.status(400).json({ success: false, message: 'Invalid component ID.' });
     }
 
-    const updates = {};
-    if (componentName !== undefined) updates.componentName = componentName.trim();
-    if (componentNumber !== undefined) updates.componentNumber = componentNumber.trim();
-    if (description !== undefined) updates.description = description.trim();
-    if (imageUrl !== undefined) updates.imageUrl = imageUrl.trim();
-
-    const updatedComponent = await Library.findByIdAndUpdate(
-      id,
-      { $set: updates },
-      { new: true, runValidators: true }
-    );
-
-    if (!updatedComponent) {
-      return res.status(404).json({
-        success: false,
-        message: 'Component not found.'
-      });
+    const component = await Library.findById(id);
+    if (!component) {
+      return res.status(404).json({ success: false, message: 'Component not found.' });
     }
+
+    const { dimensions, ...fields } = readComponentFields(req.body);
+    const removeIds = new Set(parseJson(req.body?.removeFileIds, []).map(String));
+    const removedFiles = [];
+
+    component.set(fields);
+    if (dimensions) {
+      component.set('dimensions', { ...component.toObject().dimensions, ...dimensions });
+    }
+
+    uploads = await saveComponentUploads(req.files);
+    for (const field of ['image', 'attachments']) {
+      const keptFiles = [];
+      for (const file of component[field]) {
+        (removeIds.has(String(file._id)) ? removedFiles : keptFiles).push(file);
+      }
+      component[field] = [...keptFiles, ...uploads[field]];
+    }
+
+    const isCoverRemoved = removedFiles.some((file) => file.url === component.imageUrl);
+    if (component.image.length) component.imageUrl = component.image[0].url;
+    else if (isCoverRemoved) component.imageUrl = '';
+
+    await component.save();
+    await removeLibraryFiles(removedFiles);
 
     return res.status(200).json({
       success: true,
       message: 'Component updated successfully.',
-      data: updatedComponent
+      data: component
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: 'Another component already uses that componentNumber.'
-      });
-    }
-    return res.status(500).json({
-      success: false,
-      message: 'Failed to update component.',
-      error: error.message
-    });
+    if (uploads) await removeLibraryFiles([...uploads.image, ...uploads.attachments]);
+    return sendError(res, error, 'Failed to update component.');
   }
 }
 
@@ -259,6 +317,8 @@ export async function deleteComponent(req, res) {
         message: 'Component not found.'
       });
     }
+
+    await removeLibraryFiles([...deletedComponent.image, ...deletedComponent.attachments]);
 
     return res.status(200).json({
       success: true,
@@ -448,61 +508,32 @@ export async function deleteSupplier(req, res) {
   }
 }
 
-// Upload single or multiple component images/files
+// Standalone upload, returns file metadata
 export async function uploadLibraryFiles(req, res) {
   try {
-    const files = (req.files || []).map((file) => serializeLibraryFile(file));
+    const files = await saveLibraryFiles(req.files);
 
     if (files.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "No files uploaded.",
-      });
+      return res.status(400).json({ success: false, message: 'No files uploaded.' });
     }
 
-    return res.status(201).json({
-      success: true,
-      imageUrl: files[0].url,
-      files,
-    });
+    return res.status(201).json({ success: true, imageUrl: files[0].url, files });
   } catch (error) {
-    return res.status(400).json({
-      success: false,
-      message: "Failed to upload component files.",
-      error: error.message,
-    });
+    return sendError(res, error, 'Failed to upload component files.');
   }
 }
 
 // Inline view or force download (?download=1) for a stored library file
 export async function downloadLibraryFile(req, res) {
   try {
-    const filename = path.basename(req.params.filename || "");
-    const filePath = path.resolve(libraryUploadRootDirectory, filename);
-
-    // Prevent path traversal outside libraryUploadRootDirectory
-    if (
-      !filename ||
-      !filePath.startsWith(libraryUploadRootDirectory + path.sep) ||
-      !fs.existsSync(filePath)
-    ) {
-      return res.status(404).json({
-        success: false,
-        message: "File not found.",
-      });
-    }
-
-    const disposition = req.query.download === "1" ? "attachment" : "inline";
+    const file = await downloadFile({ modelName: MODEL_NAME, filename: req.params.filename });
+    const disposition = req.query.download === '1' ? 'attachment' : 'inline';
     res.setHeader(
-      "Content-Disposition",
-      `${disposition}; filename*=UTF-8''${encodeURIComponent(filename)}`
+      'Content-Disposition',
+      `${disposition}; filename*=UTF-8''${encodeURIComponent(file.disk_name)}`
     );
-    return res.sendFile(filePath);
+    return res.sendFile(file.full_path);
   } catch (error) {
-    return res.status(400).json({
-      success: false,
-      message: "Failed to download file.",
-      error: error.message,
-    });
+    return sendError(res, error, 'Failed to download file.');
   }
 }

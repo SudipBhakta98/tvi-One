@@ -87,6 +87,9 @@ export default function LibraryPage() {
         component.componentNumber,
         component.componentName,
         component.description,
+        component.material_type,
+        component.finish,
+        component.specifications,
         ...component.suppliers.flatMap((supplier) => [supplier.supplierName, supplier.sapCode]),
       ].some((field) => String(field ?? "").toLowerCase().includes(searchTerm)),
     );
@@ -214,7 +217,7 @@ export default function LibraryPage() {
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search component number, name, supplier, SAP code..."
+            placeholder="Search component number, name, material, supplier, SAP code..."
             className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-3 pr-8 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
           />
           {searchInput && (
@@ -283,8 +286,10 @@ export default function LibraryPage() {
                     </td>
                     <td className="px-4 py-2.5 max-w-sm">
                       <div className="font-semibold text-slate-800">{component.componentName}</div>
-                      {component.description && (
-                        <div className="text-[11px] text-slate-500 truncate">{component.description}</div>
+                      {(component.material_type || component.description) && (
+                        <div className="text-[11px] text-slate-500 truncate">
+                          {[component.material_type, component.description].filter(Boolean).join(", ")}
+                        </div>
                       )}
                     </td>
                     <td className="px-4 py-2.5 text-center font-semibold text-slate-800">{component.suppliers.length}</td>

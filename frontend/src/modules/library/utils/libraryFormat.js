@@ -40,3 +40,14 @@ export const getPriceStats = (suppliers = []) => {
     average: prices.reduce((sum, price) => sum + price, 0) / prices.length,
   };
 };
+
+const BYTES_PER_KB = 1024;
+const BYTES_PER_MB = BYTES_PER_KB * 1024;
+
+export const formatFileSize = (bytes = 0) =>
+  bytes >= BYTES_PER_MB
+    ? `${(bytes / BYTES_PER_MB).toFixed(1)} MB`
+    : `${Math.ceil(bytes / BYTES_PER_KB)} KB`;
+
+/** Name of the file on disk, taken from its URL. */
+export const filenameOf = (fileUrl) => decodeURIComponent(fileUrl.split("?")[0].split("/").pop());

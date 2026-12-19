@@ -5,6 +5,8 @@ import { useToast } from "../../../../core/notifications/ToastContext";
 import { formatDisplayDate } from "../../../finance/utils/financeFormat.js";
 import { formatPrice, getPriceStats, getSourcingStatus, SOURCING } from "../../utils/libraryFormat.js";
 import ComponentImage from "../common/ComponentImage.jsx";
+import ComponentFilesPanel from "./ComponentFilesPanel.jsx";
+import { DIMENSION_KEYS, DIMENSION_UNIT, WEIGHT_UNIT } from "../../constants/libraryFiles.js";
 import ConfirmDialog from "../common/ConfirmDialog.jsx";
 import { SourcingBadge } from "./LibraryBadges.jsx";
 import ComponentFormDialog from "./ComponentFormDialog.jsx";
@@ -40,6 +42,15 @@ export default function ComponentDetailDialog({ componentId, onClose }) {
   const priceStats = getPriceStats(suppliers);
   const sourcing = getSourcingStatus(suppliers);
   const deletingSupplier = pendingDelete?.supplier;
+
+  const dimensions = DIMENSION_KEYS.map((key) => component.dimensions?.[key] || 0);
+  const specRows = [
+    ["Material", component.material_type],
+    ["Finish", component.finish],
+    ["Dimensions (L × W × H)", dimensions.some(Boolean) && `${dimensions.join(" × ")} ${DIMENSION_UNIT}`],
+    ["Weight", component.weight > 0 && `${component.weight} ${WEIGHT_UNIT}`],
+    ["Specifications", component.specifications],
+  ].filter(([, value]) => value);
 
   const handleConfirmDelete = async () => {
     try {
@@ -128,6 +139,19 @@ export default function ComponentDetailDialog({ componentId, onClose }) {
             </div>
           </div>
 
+          {specRows.length > 0 && (
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 border border-slate-200 rounded-xl p-4">
+              {specRows.map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-slate-500">{label}</dt>
+                  <dd className="text-slate-800 font-bold whitespace-pre-line">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          <ComponentFilesPanel images={component.image} attachments={component.attachments} />
+
           {/* SUPPLIER REGISTER */}
           <div className="border border-slate-200 rounded-xl overflow-hidden">
             <div className="px-4 py-2 border-b border-slate-200 bg-white flex items-center justify-between">
@@ -215,7 +239,7 @@ export default function ComponentDetailDialog({ componentId, onClose }) {
             message={
               deletingSupplier
                 ? "This supplier entry will be removed from the component."
-                : "This will permanently delete this component along with all of its supplier entries."
+                : "This will permanently delete this component along with its supplier entries and files."
             }
             confirmLabel={deletingSupplier ? "Yes, Remove" : "Yes, Delete"}
             loading={loading}

@@ -27,6 +27,17 @@ const supplierEntrySchema = new mongoose.Schema({
   }
 });
 
+
+const attachmentSchema = new mongoose.Schema({
+  file_name: { type: String, required: true, trim: true },
+  file_type: { type: String, default: "" },
+  file_size: { type: Number, default: 0, min: 0 },
+  url: { type: String, default: "" },
+  file_path: { type: String, default: "" },
+  storage_provider: { type: String, enum: ["PENDING_CLOUD_UPLOAD", "CLOUD", "LOCAL", "S3"], default: "LOCAL" },
+  uploaded_at: { type: Date, default: Date.now },
+}, { _id: true });
+
 const librarySchema = new mongoose.Schema({
   componentName: {
     type: String,
@@ -43,7 +54,33 @@ const librarySchema = new mongoose.Schema({
     type: String,
     trim: true,
     default: ''
+  },material_type:{
+    type: String,
+    trim: true,
+    default: ''
   },
+  specifications: {
+    type: String,
+    trim: true,
+    default: '' 
+  },
+  finish: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  weight: {
+    type: Number,
+    min: 0,
+    default: 0
+  },
+  dimensions: {
+    length: { type: Number, min: 0, default: 0 },
+    width: { type: Number, min: 0, default: 0 },
+    height: { type: Number, min: 0, default: 0 }
+  },
+    image: { type: [attachmentSchema], default: [] },
+  attachments: { type: [attachmentSchema], default: [] },
   imageUrl: {
     type: String,
     trim: true,

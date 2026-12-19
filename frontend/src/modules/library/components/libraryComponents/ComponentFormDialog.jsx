@@ -1,9 +1,19 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { X, AlertCircle, ImagePlus } from "lucide-react";
+import React, { useState } from "react";
+import { X, AlertCircle } from "lucide-react";
 import { libraryApi } from "../../api.js";
 import { useToast } from "../../../../core/notifications/ToastContext";
 import FormField, { INPUT_CLASS } from "../common/FormField.jsx";
-import ComponentImage from "../common/ComponentImage.jsx";
+import ComponentFilePicker from "./ComponentFilePicker.jsx";
+import {
+  ATTACHMENT_ACCEPT,
+  DIMENSION_KEYS,
+  DIMENSION_UNIT,
+  IMAGE_ACCEPT,
+  MAX_FILE_SIZE_BYTES,
+  MAX_FILE_SIZE_MB,
+  MAX_FILES_PER_FIELD,
+  WEIGHT_UNIT,
+} from "../../constants/libraryFiles.js";
 
 // Create (no `component` prop) or edit (with `component`) a library component. Mounted only while open.
 
@@ -12,34 +22,77 @@ const TEXT_FIELDS = [
   ["componentName", "Component Name *", "Mounting Bracket"],
 ];
 
+const SPEC_FIELDS = [
+  ["material_type", "Material", "CRCA steel"],
+  ["finish", "Finish", "Powder coated"],
+];
+
+const FILE_FIELDS = [
+  { name: "image", label: "Images", accept: IMAGE_ACCEPT, isImage: true },
+  { name: "attachments", label: "Attachments", accept: ATTACHMENT_ACCEPT, isImage: false },
+];
+
 const toFormState = (component) => ({
   componentNumber: component?.componentNumber ?? "",
   componentName: component?.componentName ?? "",
   description: component?.description ?? "",
-  imageUrl: component?.imageUrl ?? "",
+  material_type: component?.material_type ?? "",
+  finish: component?.finish ?? "",
+  specifications: component?.specifications ?? "",
+  weight: component?.weight || "",
+  dimensions: Object.fromEntries(DIMENSION_KEYS.map((key) => [key, component?.dimensions?.[key] || ""])),
 });
+
+// Components saved before multiple images only have imageUrl
+const toSavedFiles = (component) => {
+  const images = component?.image ?? [];
+  const legacyCover = !images.length && component?.imageUrl;
+  return {
+    image: legacyCover ? [{ url: component.imageUrl, file_name: "Current image" }] : images,
+    attachments: component?.attachments ?? [],
+  };
+};
 
 export default function ComponentFormDialog({ component, onClose, onSuccess }) {
   const toast = useToast();
   const isEdit = Boolean(component);
 
   const [formData, setFormData] = useState(() => toFormState(component));
-  const [imageFile, setImageFile] = useState(null);
+  const [savedFiles, setSavedFiles] = useState(() => toSavedFiles(component));
+  const [newFiles, setNewFiles] = useState({ image: [], attachments: [] });
+  const [removedFileIds, setRemovedFileIds] = useState([]);
+  const [isLegacyCoverRemoved, setIsLegacyCoverRemoved] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
-
-  const pickedImageUrl = useMemo(() => (imageFile ? URL.createObjectURL(imageFile) : null), [imageFile]);
-  useEffect(() => () => pickedImageUrl && URL.revokeObjectURL(pickedImageUrl), [pickedImageUrl]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const clearImage = () => {
-    setImageFile(null);
-    setFormData((prev) => ({ ...prev, imageUrl: "" }));
+  const handleDimensionChange = (event) => {
+    const { name, value } = event.target;
+    setFormData((prev) => ({ ...prev, dimensions: { ...prev.dimensions, [name]: value } }));
   };
+
+  const addFiles = (field, picked) => {
+    const totalCount = savedFiles[field].length + newFiles[field].length + picked.length;
+    if (totalCount > MAX_FILES_PER_FIELD) return setErrorMessage(`Up to ${MAX_FILES_PER_FIELD} files are allowed.`);
+    if (picked.some((file) => file.size > MAX_FILE_SIZE_BYTES)) {
+      return setErrorMessage(`Each file must be ${MAX_FILE_SIZE_MB} MB or smaller.`);
+    }
+    setErrorMessage(null);
+    setNewFiles((prev) => ({ ...prev, [field]: [...prev[field], ...picked] }));
+  };
+
+  const removeSavedFile = (field, removed) => {
+    if (removed._id) setRemovedFileIds((prev) => [...prev, removed._id]);
+    else setIsLegacyCoverRemoved(true);
+    setSavedFiles((prev) => ({ ...prev, [field]: prev[field].filter((file) => file !== removed) }));
+  };
+
+  const removeNewFile = (field, removedIndex) =>
+    setNewFiles((prev) => ({ ...prev, [field]: prev[field].filter((_, index) => index !== removedIndex) }));
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -50,12 +103,13 @@ export default function ComponentFormDialog({ component, onClose, onSuccess }) {
 
     try {
       setLoading(true);
-      const imageUrl = imageFile ? (await libraryApi.uploadFiles([imageFile])).data.imageUrl : formData.imageUrl;
-      const payload = { ...formData, imageUrl };
+      const fields = { ...formData };
+      if (isEdit) fields.removeFileIds = removedFileIds;
+      if (isLegacyCoverRemoved) fields.imageUrl = "";
 
       const response = isEdit
-        ? await libraryApi.update(component._id, payload)
-        : await libraryApi.create(payload);
+        ? await libraryApi.update(component._id, fields, newFiles)
+        : await libraryApi.create(fields, newFiles);
 
       toast.success(response.data?.message || "Component saved successfully.");
       onSuccess?.(response.data.data);
@@ -97,8 +151,7 @@ export default function ComponentFormDialog({ component, onClose, onSuccess }) {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5 content-start">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {TEXT_FIELDS.map(([name, label, placeholder]) => (
                   <FormField key={name} label={label}>
                     <input
@@ -116,45 +169,49 @@ export default function ComponentFormDialog({ component, onClose, onSuccess }) {
                     name="description"
                     value={formData.description}
                     onChange={handleChange}
-                    rows={4}
-                    placeholder="Material, dimensions, usage notes..."
+                    rows={3}
+                    placeholder="Usage notes..."
                     className={`${INPUT_CLASS} bg-white resize-none`}
                   />
                 </FormField>
-              </div>
-
-              <FormField label="Component Image">
-                <div className="space-y-3">
-                  <div className="aspect-square w-full rounded-lg border border-slate-200 overflow-hidden bg-slate-50">
-                    {pickedImageUrl ? (
-                      <img src={pickedImageUrl} alt="Selected component" className="w-full h-full object-cover" />
-                    ) : (
-                      <ComponentImage imageUrl={formData.imageUrl} alt="Component" className="w-full h-full" />
-                    )}
-                  </div>
-                  <div className="flex gap-2">
-                    <span className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-black text-slate-800 hover:bg-slate-100 cursor-pointer">
-                      <ImagePlus size={14} /> {pickedImageUrl || formData.imageUrl ? "Change" : "Upload"}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(event) => setImageFile(event.target.files?.[0] || null)}
-                      />
-                    </span>
-                    {(pickedImageUrl || formData.imageUrl) && (
-                      <button
-                        type="button"
-                        onClick={clearImage}
-                        className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-black text-rose-700 hover:bg-rose-100"
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
+                {SPEC_FIELDS.map(([name, label, placeholder]) => (
+                  <FormField key={name} label={label}>
+                    <input name={name} value={formData[name]} onChange={handleChange} placeholder={placeholder} className={`${INPUT_CLASS} bg-white`} />
+                  </FormField>
+                ))}
+                <FormField label="Specifications" className="md:col-span-2">
+                  <textarea
+                    name="specifications"
+                    value={formData.specifications}
+                    onChange={handleChange}
+                    rows={3}
+                    placeholder="Grade, thickness, tolerances..."
+                    className={`${INPUT_CLASS} bg-white resize-none`}
+                  />
+                </FormField>
+                <div className="md:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {DIMENSION_KEYS.map((key) => (
+                    <FormField key={key} label={`${key[0].toUpperCase()}${key.slice(1)} (${DIMENSION_UNIT})`}>
+                      <input type="number" min="0" step="any" name={key} value={formData.dimensions[key]} onChange={handleDimensionChange} className={`${INPUT_CLASS} bg-white`} />
+                    </FormField>
+                  ))}
+                  <FormField label={`Weight (${WEIGHT_UNIT})`}>
+                    <input type="number" min="0" step="any" name="weight" value={formData.weight} onChange={handleChange} className={`${INPUT_CLASS} bg-white`} />
+                  </FormField>
                 </div>
-              </FormField>
             </div>
+
+            {FILE_FIELDS.map(({ name, ...fieldProps }) => (
+              <ComponentFilePicker
+                key={name}
+                {...fieldProps}
+                savedFiles={savedFiles[name]}
+                newFiles={newFiles[name]}
+                onAdd={(picked) => addFiles(name, picked)}
+                onRemoveSaved={(file) => removeSavedFile(name, file)}
+                onRemoveNew={(index) => removeNewFile(name, index)}
+              />
+            ))}
 
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-4 border-t border-slate-200">
               <button

@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { libraryApi } from "../api.js";
+import { filenameOf } from "../utils/libraryFormat.js";
 
 // Files stored by the library are served by an authenticated route, so they are fetched as blobs
 // (cached per filename for the session). Any other URL is an external image and is used as is.
 const STORED_FILE_MARKER = "/library/files/";
 const blobUrlCache = new Map();
-
-const filenameOf = (imageUrl) => decodeURIComponent(imageUrl.split("?")[0].split("/").pop());
 
 const loadBlobUrl = (filename) => {
   if (!blobUrlCache.has(filename)) {
